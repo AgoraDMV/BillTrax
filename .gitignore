@@ -1,2 +1,4 @@
 references/
 docs-for-ai/
+.claude/
+node_modules/
