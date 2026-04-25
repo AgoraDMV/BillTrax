@@ -1,9 +1,13 @@
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { ArrowRight, FileSearch, GitCompare, Landmark, Sparkles } from "lucide-react"
+import { auth } from "@/../auth"
 import { SiteHeader } from "@/components/site-header"
 import { Button } from "@/components/ui/button"
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const session = await auth()
+  if (session?.user) redirect("/dashboard")
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />

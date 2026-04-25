@@ -6,5 +6,8 @@
   "description": "Node.js backend for comparing congressional bill versions across legislative stages.",
   "scripts": {
     "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
   }
 }

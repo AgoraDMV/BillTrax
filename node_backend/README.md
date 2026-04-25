@@ -9,7 +9,9 @@ cd node_backend
 npm start
 ```
 
-Optional environment variable:
+**API key (recommended):** add `CONGRESS_API_KEY` to the **repository root** `.env.local` (same file Next.js uses; gitignored). When you run `npm start` from `node_backend/`, `server.js` loads that file automatically.
+
+Alternatively, set the variable in your shell for this session only:
 
 ```bash
 CONGRESS_API_KEY=your_key_here

@@ -1,10 +1,16 @@
 import http from "node:http";
-import { URL } from "node:url";
+import path from "node:path";
+import { fileURLToPath, URL } from "node:url";
+import dotenv from "dotenv";
 import {
   compareAdjacentLegislativeStages,
   compareBillVersions,
   fetchBillVersions,
 } from "./bill_compare_service.js";
+
+// Load repo-root `.env.local` so CONGRESS_API_KEY is shared with Next.js (file is gitignored).
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 
 const PORT = Number(process.env.PORT || 3000);
 
