@@ -14,25 +14,83 @@ BillTrax is designed for **multiple stakeholder communities** that depend on the
 | **Universities** | Research agencies, student aid, facilities, compliance, and multi-year funding assumptions tied to specific accounts and bill language |
 | **Industry** | Procurement posture, program offices, set-asides, and policy direction that shape markets and partnerships |
 
-The goal is a **shared factual layer** (what changed, where money is directed, what terms matter) while each group keeps its own planning workflows, risk models, and decision processes.
+## Getting started
 
-## What the platform aims to provide
+### Prerequisites
 
-- **Structured extraction** from appropriations text and related materials (tables, provisos, cross-walks to authorizations where relevant).
-- **Traceability** from an insight back to the underlying bill section, so analysts can verify and cite.
-- **Change awareness** across versions (committee print, floor, conference) so planners see deltas that affect their domain.
-- **Stakeholder-aware views** that emphasize the accounts, agencies, and instruments each audience cares about most.
+- Node.js 18+
+- npm 9+
 
-Exact features and data sources will grow with the product; this repository is the home for that implementation and documentation.
+### Install
+
+```bash
+npm install
+```
+
+### Environment
+
+Create `.env.local` in the project root:
+
+```env
+AUTH_SECRET=<random string — generate with: npx auth secret>
+DATABASE_URL=./billtrax.db
+```
+
+### Run in development
+
+```bash
+npm run dev
+```
+
+Opens at `http://localhost:3000`. The SQLite database (`billtrax.db`) is created automatically on first run.
+
+### Build for production
+
+```bash
+npm run build
+npm start
+```
+
+## First-time use
+
+1. Navigate to `http://localhost:3000`
+2. Click **Get started** to create an account at `/register`
+3. After registering you land on the dashboard with mock bill data
+4. Click any bill card to open the detail view — **Compare**, **Bill text**, and **Amendments** tabs
+5. Use **Tag topic** to run a mock AI scan against the bill text
+6. **Upload a bill** (stub — no file processing yet) is available from the header or dashboard
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 15 App Router + TypeScript |
+| Styling | Tailwind CSS + shadcn/ui |
+| Auth | Auth.js v5 — Credentials provider, JWT sessions |
+| Database | SQLite via `better-sqlite3` |
+| Fonts | Fraunces (serif) · Inter (sans) · JetBrains Mono |
 
 ## Repository layout
 
-- `references/` — source materials and external references used in development.
-- `docs-for-ai/` — notes and context intended to guide tooling and contributors.
+```
+src/
+  app/                  Next.js App Router pages
+    dashboard/          Protected routes (auth-gated)
+      bills/[id]/       Bill detail — 3-tab layout with word diff
+      upload/           Upload stub
+  components/           Shared UI components
+  lib/                  Auth helpers, mock data, diff algorithm, stage config
+  types/                Shared TypeScript types
+auth.ts                 Auth.js v5 config
+middleware.ts           Route-level auth enforcement
+docs/                   Product scope and infrastructure notes
+docs-for-ai/            Context for AI-assisted development
+ui-reference/           Reference UI project (design source)
+```
 
 ## Contributing and contact
 
-Contribution guidelines and a security policy will be added as the codebase matures. For early collaboration or questions, use the project’s issue tracker or the contact channel your team maintains for BillTrax.
+Contribution guidelines and a security policy will be added as the codebase matures. For early collaboration or questions, use the project's issue tracker or the contact channel your team maintains for BillTrax.
 
 ---
 

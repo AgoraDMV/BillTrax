@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #f9f7f5;
+    --foreground: #1c1c3a;
+    --card: #ffffff;
+    --card-foreground: #1c1c3a;
+    --popover: #ffffff;
+    --popover-foreground: #1c1c3a;
+    --primary: #2c2c5c;
+    --primary-foreground: #f9f7f5;
+    --secondary: #eef0f8;
+    --secondary-foreground: #2c2c5c;
+    --muted: #f2f0ed;
+    --muted-foreground: #686881;
+    --accent: #ede8df;
+    --accent-foreground: #2c2c5c;
+    --gold: #c9944e;
+    --gold-foreground: #1c1c3a;
+    --destructive: #c04040;
+    --destructive-foreground: #f9f7f5;
+    --success: #3d9b6d;
+    --success-foreground: #f9f7f5;
+    --diff-add: #d3f0e2;
+    --diff-add-foreground: #1a6647;
+    --diff-remove: #f5ddd8;
+    --diff-remove-foreground: #8a2828;
+    --border: #e3ddd7;
+    --input: #e3ddd7;
+    --ring: #2c2c5c;
+    --chart-5: #3b6fa0;
+    --radius: 0.625rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer utilities {
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  .bg-grain {
+    background-image: radial-gradient(rgba(44, 44, 92, 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .shadow-soft {
+    box-shadow: 0 1px 2px 0 rgba(28, 28, 58, 0.04), 0 1px 3px 0 rgba(28, 28, 58, 0.06);
+  }
+  .shadow-elevated {
+    box-shadow: 0 8px 24px -8px rgba(28, 28, 58, 0.12), 0 2px 6px -2px rgba(28, 28, 58, 0.08);
+  }
+}

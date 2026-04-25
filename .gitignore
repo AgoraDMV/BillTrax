@@ -1,4 +1,9 @@
 references/
 docs-for-ai/
+docs-for-ui/
 .claude/
 node_modules/
+.next/
+.env.local
+billtrax.db
+*.db
