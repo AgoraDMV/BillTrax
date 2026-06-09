@@ -139,6 +139,11 @@ async function runMigrations(): Promise<void> {
 }
 
 export async function ensureDb(): Promise<void> {
+  // During `next build`, pages (incl. /_not-found) are prerendered through the
+  // root layout, which awaits ensureDb(). Running migrations at build time would
+  // force the build to reach a live DB and load ts-node — fragile and unnecessary.
+  // Migrations run at runtime (first request) and explicitly via `npm run db:migrate`.
+  if (process.env.NEXT_PHASE === "phase-production-build") return
   if (globalForDb._dbInitialized) return
   if (!globalForDb._dbInitPromise) {
     globalForDb._dbInitPromise = runMigrations()

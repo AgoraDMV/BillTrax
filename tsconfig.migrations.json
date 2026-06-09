@@ -2,7 +2,13 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "CommonJS",
-    "moduleResolution": "node",
+    // TS 6.x renamed the "node" alias to "node10" and gates it behind
+    // ignoreDeprecations; ts-node's require()-based loader needs node10 semantics.
+    "moduleResolution": "node10",
+    "ignoreDeprecations": "6.0",
+    // knexfile.ts (repo root) + migrations/ span two dirs; pin rootDir so TS6
+    // doesn't error (TS5011) computing a common source directory.
+    "rootDir": ".",
     "esModuleInterop": true,
     "strict": false,
     "skipLibCheck": true
