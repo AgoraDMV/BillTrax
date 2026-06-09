@@ -1,0 +1,129 @@
+# docker-compose.staging.yml — dev.billtrax.agoradmv.org
+#
+# Self-contained staging stack (develop branch). Run from the server checkout:
+#
+#   docker compose -f docker-compose.staging.yml --env-file .env.staging \
+#     up -d --build
+#
+# Hardening posture (pragmatic / shared ISPConfig host):
+#   - Docker daemon runs with userns-remap  → container-root != host-root
+#   - web/node-backend run as non-root `node`, cap_drop ALL, no-new-privileges,
+#     read-only rootfs + tmpfs (a compromised process can't persist or escalate)
+#   - mysql is on an INTERNAL network with no host port (no internet egress)
+#   - the public app port is bound to 127.0.0.1 only; Apache reverse-proxies to it
+#
+# The Docker daemon must have userns-remap enabled (see docs/staging-deploy.md).
+
+name: billtrax-staging
+
+# Shared hardening for the Node services (the npm supply-chain surface).
+x-node-hardening: &node-hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-billtrax}
+      MYSQL_USER: ${MYSQL_USER:-billtrax}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      target: runtime            # hardened non-root standalone build
+    <<: *node-hardening
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache         # Next image-optimization / fetch cache
+    ports:
+      - "127.0.0.1:3010:3000"    # Apache: ProxyPass dev.billtrax... -> here
+    env_file:
+      - .env.staging
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=2048
+      NODE_BACKEND_URL: http://node-backend:3000
+    volumes:
+      - ./staging-data/uploads:/app/uploads
+      - ./staging-data/artifacts:/app/artifacts
+    networks:
+      - backend                  # reach mysql
+      - frontend                 # reach node-backend + internet (AI/SMTP/Congress)
+    depends_on:
+      mysql:
+        condition: service_healthy
+      node-backend:
+        condition: service_started
+
+  node-backend:
+    build:
+      context: ./node_backend
+    <<: *node-hardening
+    user: "node"                 # drop from root (its Dockerfile has no USER)
+    read_only: true
+    tmpfs:
+      - /tmp
+    env_file:
+      - .env.staging.node        # scoped: Congress key only — no DB/auth secrets
+    networks:
+      - frontend
+
+  diff-worker:
+    build:
+      context: .
+      target: ci                 # needs tsx + scripts/ + the python diff engine
+    <<: *node-hardening
+    user: "node"
+    command: ["npx", "tsx", "scripts/diff-worker.ts"]
+    env_file:
+      - .env.staging
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=2048
+      DIFF_WORKER_CONCURRENCY: 1
+      MAX_PYTHON_CONCURRENCY: 1
+      DIFF_TIMEOUT_MS: 120000
+      NODE_BACKEND_URL: http://node-backend:3000
+    # Not read_only: the diff engine + tsx need a writable scratch area.
+    # Still non-root + cap_drop ALL + no-new-privileges. /tmp is the scratch dir.
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./staging-data/uploads:/app/uploads
+    networks:
+      - backend
+      - frontend
+    depends_on:
+      mysql:
+        condition: service_healthy
+      node-backend:
+        condition: service_started
+
+networks:
+  backend:
+    internal: true               # no route off-host — mysql can't be exfil'd outward
+  frontend:
+
+volumes:
+  mysql-data:

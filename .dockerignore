@@ -1,0 +1,14 @@
+node_modules
+.next
+package-lock.json
+playwright-report
+test-results
+.test
+*.db
+.env*
+!.env.example
+ui-reference
+references
+docs-for-ai
+docs-for-ui
+billtrax.db

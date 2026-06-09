@@ -1,7 +1,8 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
-import { getUserByEmail } from "@/lib/users"
+import { getUserByEmail, touchLastLogin } from "@/lib/users"
+import { ensureDb } from "@/lib/db"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -13,11 +14,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
 
-        const user = getUserByEmail(credentials.email as string)
+        await ensureDb()
+        const user = await getUserByEmail(credentials.email as string)
         if (!user) return null
 
-        const valid = bcrypt.compareSync(credentials.password as string, user.password_hash)
+        const valid = await bcrypt.compare(credentials.password as string, user.password_hash)
         if (!valid) return null
+
+        // Fire-and-forget; last_login is informational and should not block sign-in
+        touchLastLogin(user.id).catch(() => {})
 
         return { id: user.id, email: user.email, name: user.name }
       },

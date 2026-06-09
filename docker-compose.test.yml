@@ -1,0 +1,8 @@
+services:
+  web:
+    environment:
+      - DATABASE_URL=mysql://${MYSQL_USER:-billtrax}:${MYSQL_PASSWORD:-billtrax}@mysql:3306/billtrax_test
+
+  playwright:
+    profiles: []
+    command: ["npm", "run", "test:e2e"]

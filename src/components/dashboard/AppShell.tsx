@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { LayoutDashboard, Upload, ScrollText } from "lucide-react"
+import { LayoutDashboard, Upload, ScrollText, Settings } from "lucide-react"
 import { SignOutButton } from "./SignOutButton"
 import { Separator } from "@/components/ui/separator"
 
@@ -11,6 +11,7 @@ interface AppShellProps {
 const navLinks = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/upload", label: "Upload Bill", icon: Upload },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ]
 
 export function AppShell({ children, userName }: AppShellProps) {

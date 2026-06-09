@@ -3,12 +3,90 @@ import type { BillStage } from "@/lib/stages"
 const CONGRESS_API_BASE = "https://api.congress.gov/v3"
 
 const STAGE_RULES: { stage: BillStage; matchers: string[] }[] = [
-  { stage: "law",           matchers: ["public law", "public print"] },
-  { stage: "presented",     matchers: ["enrolled"] },
-  { stage: "passed_chamber",matchers: ["engrossed", "passed house", "passed senate"] },
-  { stage: "other_chamber", matchers: ["referred", "placed on calendar", "calendar"] },
-  { stage: "committee",     matchers: ["reported"] },
-  { stage: "introduced",    matchers: ["introduced"] },
+  // Must stay first — "public law" substring appears in many action texts
+  {
+    stage: "law",
+    matchers: [
+      "public law",
+      "public print",
+      "became public law",
+      "signed by president",
+      "approved by president",
+    ],
+  },
+  // Enrolled / sent to President
+  {
+    stage: "presented",
+    matchers: [
+      "enrolled",
+      "presented to president",
+      "sent to the president",
+      "transmitted to president",
+    ],
+  },
+  // Conference committee phase — broad match for any conference activity
+  {
+    stage: "conference",
+    matchers: [
+      "conference report",
+      "conference committee",
+      "resolving differences",
+      "requests a conference",
+      "sent to conference",
+      "appointed conferees",
+      "returned to house from senate with amendment",
+      "returned to senate from house with amendment",
+      "house insisted on its amendment",
+      "senate insisted on its amendment",
+    ],
+  },
+  // Passed primary chamber — capture floor votes and agreement
+  {
+    stage: "passed_chamber",
+    matchers: [
+      "engrossed",
+      "passed house",
+      "passed senate",
+      "passed/agreed to",
+      "on passage",
+      "agreed to in house",
+      "agreed to in senate",
+      "passed by recorded vote",
+      "passed by voice vote",
+      "failed of passage",
+    ],
+  },
+  // In the other chamber or on a calendar awaiting floor time
+  {
+    stage: "other_chamber",
+    matchers: [
+      "received in the senate",
+      "received in the house",
+      "referred",
+      "placed on calendar",
+      "placed on the union calendar",
+      "placed on senate legislative calendar",
+      "calendar",
+      "held at the desk",
+      "motion to proceed",
+      "cloture",
+      "star print",
+    ],
+  },
+  // Committee action — ordered before "introduced" because "reported" can appear
+  // alongside "introduced" but represents a more advanced stage
+  {
+    stage: "committee",
+    matchers: [
+      "reported",
+      "ordered to be reported",
+      "markup",
+    ],
+  },
+  {
+    stage: "introduced",
+    matchers: ["introduced"],
+  },
 ]
 
 export type CongressVersionFormat = {
@@ -38,6 +116,10 @@ export type BillMetadata = {
   billNumber: number
   displayNumber: string
   status: string
+  /** Phase O — present when the bill became law. e.g. "118-31" */
+  publicLawNumber?: string
+  /** Phase O — date the President signed, ISO format "YYYY-MM-DD" */
+  signedDate?: string
 }
 
 function getApiKey(): string {
@@ -57,13 +139,27 @@ function inferStage(versionType: string): BillStage {
   return "introduced"
 }
 
+export function inferStageFromAction(actionText: string | null | undefined): BillStage {
+  if (!actionText) return "introduced"
+  const lower = actionText.toLowerCase()
+  for (const rule of STAGE_RULES) {
+    if (rule.matchers.some((m) => lower.includes(m))) return rule.stage
+  }
+  return "introduced"
+}
+
 function chooseFormat(formats: CongressVersionFormat[]): CongressVersionFormat | null {
-  const preferred = ["Formatted Text", "Formatted XML", "PDF"]
+  // XML-first: preserves element IDs and structure needed for section diff
+  const preferred = ["Formatted XML", "Formatted Text", "PDF"]
   for (const pref of preferred) {
     const match = formats.find((f) => f.type === pref && f.url)
     if (match) return match
   }
   return null
+}
+
+function chooseXmlFormat(formats: CongressVersionFormat[]): CongressVersionFormat | null {
+  return formats.find((f) => f.type === "Formatted XML" && f.url) ?? null
 }
 
 function sleep(ms: number): Promise<void> {
@@ -128,13 +224,32 @@ export async function fetchBillMetadata(
       type?: string
       number?: number
       sponsors?: Array<{ fullName?: string }>
-      latestAction?: { text?: string }
+      latestAction?: { actionDate?: string; text?: string }
+      /** Phase O — populated when the bill became law */
+      laws?: Array<{ type?: string; number?: string }>
+      actions?: {
+        count?: number
+        url?: string
+      }
     }
   }
 
   const bill = data.bill ?? {}
   const type = billType.toUpperCase()
   const num = Number(billNumber)
+
+  // Phase O — extract public law number from `bill.laws[]` when present.
+  // Congress.gov returns laws as [{ type: "Public Law", number: "118-31" }].
+  const lawEntry = bill.laws?.find((l) => l.type?.toLowerCase().includes("public"))
+  const publicLawNumber = lawEntry?.number ?? undefined
+  // Signing date: use latestAction.actionDate when the action is a signing/law action.
+  const latestActionText = (bill.latestAction?.text ?? "").toLowerCase()
+  const isSigningAction = latestActionText.includes("signed") ||
+    latestActionText.includes("became public law") ||
+    latestActionText.includes("public law")
+  const signedDate = (publicLawNumber && isSigningAction && bill.latestAction?.actionDate)
+    ? bill.latestAction.actionDate
+    : undefined
 
   return {
     title: bill.title ?? formatBillNumber(type, num),
@@ -147,6 +262,8 @@ export async function fetchBillMetadata(
     billNumber: num,
     displayNumber: formatBillNumber(type, num),
     status: bill.latestAction?.text ?? "Introduced",
+    publicLawNumber,
+    signedDate,
   }
 }
 
@@ -200,7 +317,132 @@ export async function downloadVersionText(version: CongressVersion): Promise<str
   if (!res.ok) return ""
 
   const raw = await res.text()
+  // If the primary format is XML, strip markup for the plain-text column
   return stripMarkup(raw)
+}
+
+export type CongressAmendment = {
+  number: string
+  congress: number
+  type: string
+  sponsor: string | null
+  party: "D" | "R" | "I" | null
+  date: string | null
+  latestAction: string | null
+  congressId: string
+}
+
+export async function fetchAmendments(
+  congress: number | string,
+  billType: string,
+  billNumber: number | string
+): Promise<CongressAmendment[]> {
+  let data: unknown
+  try {
+    data = await congressGet(
+      `/bill/${congress}/${billType.toLowerCase()}/${billNumber}/amendments`
+    )
+  } catch {
+    return []
+  }
+
+  const raw = (data as { amendments?: unknown[] }).amendments ?? []
+  return raw.map((a) => {
+    const am = a as {
+      number?: string
+      congress?: number
+      type?: string
+      amendmentNumber?: string
+      sponsors?: Array<{ fullName?: string; party?: string }>
+      latestAction?: { actionDate?: string; text?: string }
+    }
+    const sponsor = am.sponsors?.[0]
+    const rawParty = sponsor?.party?.toUpperCase() ?? ""
+    const party = rawParty === "D" ? "D" : rawParty === "R" ? "R" : rawParty ? "I" : null
+    const num = am.amendmentNumber ?? am.number ?? ""
+    return {
+      number: num,
+      congress: am.congress ?? Number(congress),
+      type: am.type ?? billType.toUpperCase(),
+      sponsor: sponsor?.fullName ?? null,
+      party: party as "D" | "R" | "I" | null,
+      date: am.latestAction?.actionDate ?? null,
+      latestAction: am.latestAction?.text ?? null,
+      congressId: `${congress}-${billType.toUpperCase()}-${billNumber}-${num}`,
+    }
+  })
+}
+
+export type CommitteeBillRef = {
+  congress: number
+  billType: string
+  billNumber: string
+}
+
+/**
+ * Fetch bills referred to a committee.
+ * Paginates through Congress.gov's `/committee/{chamber}/{committeeCode}/bills` endpoint.
+ * Returns deduplicated refs (a bill can have multiple committee relationships).
+ */
+export async function fetchCommitteeBills(
+  chamber: "house" | "senate",
+  committeeCode: string,
+  congress: number,
+  maxPages = 20,
+): Promise<CommitteeBillRef[]> {
+  const seen = new Set<string>()
+  const out: CommitteeBillRef[] = []
+  let offset = 0
+  const limit = 250
+
+  for (let page = 0; page < maxPages; page++) {
+    const data = (await congressGet(
+      `/committee/${chamber}/${committeeCode}/bills?congress=${congress}&offset=${offset}&limit=${limit}`,
+    )) as {
+      "committee-bills"?: {
+        bills?: Array<{
+          congress?: number
+          type?: string
+          number?: string | number
+        }>
+      }
+      pagination?: { count?: number; next?: string }
+    }
+
+    const bills = data["committee-bills"]?.bills ?? []
+    if (bills.length === 0) break
+
+    for (const b of bills) {
+      const c = b.congress
+      const t = (b.type ?? "").toLowerCase()
+      const n = String(b.number ?? "")
+      if (!c || !t || !n) continue
+      // Only include bills from the requested congress (committee endpoint
+      // sometimes returns bills from prior congresses referred for reference)
+      if (c !== congress) continue
+      const key = `${c}-${t}-${n}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({ congress: c, billType: t, billNumber: n })
+    }
+
+    if (!data.pagination?.next) break
+    offset += limit
+  }
+
+  return out
+}
+
+export async function downloadVersionXml(version: CongressVersion): Promise<string | null> {
+  const xmlFormat = chooseXmlFormat(version.formats)
+  if (!xmlFormat?.url) return null
+
+  const res = await fetch(xmlFormat.url, {
+    signal: AbortSignal.timeout(30_000),
+  })
+  if (!res.ok) return null
+
+  return res.text()
 }
 
 function stripMarkup(raw: string): string {

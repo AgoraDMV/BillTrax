@@ -1,0 +1,114 @@
+# Local development stack — copy to docker-compose.yml and customize bind mounts.
+#
+#   cp docker-compose.yml.example docker-compose.yml
+#
+# docker-compose.yml is gitignored (machine-specific bind-mount paths).
+#
+# Linux / macOS: `.:/app` usually works as-is.
+# Windows Docker Desktop: replace `.:/app` with your absolute Windows path on the
+# `web` and `diff-worker` services, e.g.:
+#   C:/Users/you/Projects/AgoraDMV/BillTrax:/app
+# Docker Desktop resolves bind sources against the Windows filesystem, not WSL2's
+# 9p view — an absolute Windows path avoids HMR/watch divergence.
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-billtrax}
+      MYSQL_USER: ${MYSQL_USER:-billtrax}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-billtrax}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      target: ci
+    ports:
+      - "3002:3000"
+    environment:
+      - NODE_BACKEND_URL=http://node-backend:3000
+      - NODE_OPTIONS=--max-old-space-size=4096
+      # Windows bind mounts don't deliver inotify events into Linux containers,
+      # so Next.js's webpack/turbopack watchers go blind. Polling restores HMR.
+      - WATCHPACK_POLLING=true
+      - CHOKIDAR_USEPOLLING=true
+    env_file:
+      - .env.local
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      mysql:
+        condition: service_healthy
+      node-backend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  node-backend:
+    build:
+      context: ./node_backend
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env.local
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  diff-worker:
+    build:
+      context: .
+      target: ci
+    command: ["npx", "tsx", "scripts/diff-worker.ts"]
+    environment:
+      - DIFF_WORKER_CONCURRENCY=2
+      - MAX_PYTHON_CONCURRENCY=2
+      - DIFF_TIMEOUT_MS=120000
+      - NODE_OPTIONS=--max-old-space-size=2048
+    env_file:
+      - .env.local
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      mysql:
+        condition: service_healthy
+      node-backend:
+        condition: service_started
+    restart: unless-stopped
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.52.0-jammy
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - ./playwright-report:/app/playwright-report
+    depends_on:
+      web:
+        condition: service_healthy
+    profiles:
+      - testing
+
+volumes:
+  mysql-data:

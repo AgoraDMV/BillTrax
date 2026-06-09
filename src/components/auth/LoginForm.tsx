@@ -16,6 +16,7 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(
     searchParams.get("error") ? "Invalid email or password." : null
   )
+  const resetOk = searchParams.get("reset") === "ok"
   const [loading, setLoading] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
@@ -34,6 +35,11 @@ export function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {resetOk && (
+        <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-900/20 dark:text-green-400">
+          Password updated — log in with your new password.
+        </p>
+      )}
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -62,12 +68,14 @@ export function LoginForm() {
       <Button type="submit" className="w-full bg-primary text-primary-foreground" disabled={loading}>
         {loading ? "Signing in…" : "Log in"}
       </Button>
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        New here?{" "}
-        <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">
-          Register a new account
+      <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+        <Link href="/forgot-password" className="underline-offset-4 hover:underline">
+          Forgot password?
         </Link>
-      </p>
+        <Link href="/register" className="font-medium text-primary underline-offset-4 hover:underline">
+          Register
+        </Link>
+      </div>
     </form>
   )
 }

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import {
-  ArrowRight, CalendarDays, FileText, NotebookPen, Plus, StickyNote, Upload,
+  ArrowRight, CalendarDays, FileText, Plus, StickyNote, Upload, Tag, Activity, Bell,
 } from "lucide-react"
 import { auth } from "@/../auth"
 import { SiteHeader } from "@/components/site-header"
@@ -9,8 +9,12 @@ import { Button } from "@/components/ui/button"
 import { BillProgress } from "@/components/bill-progress"
 import { getBillsForUser } from "@/lib/bills"
 import { getUserByEmail } from "@/lib/users"
-import { mockNotes, formatDate } from "@/lib/mock-data"
+import { getNotesForUser } from "@/lib/notes"
+import { getInterestAreasForUser } from "@/lib/interest-areas"
+import { getActivityFeed, getTopicAlerts } from "@/lib/activity"
+import { formatDate } from "@/lib/mock-data"
 import { STAGES } from "@/lib/stages"
+import { InterestAreaPanel } from "./InterestAreaPanel"
 import type { Bill } from "@/types"
 
 export default async function DashboardPage() {
@@ -18,12 +22,19 @@ export default async function DashboardPage() {
   const firstName = session?.user?.name?.split(" ")[0] ?? "there"
 
   // Prefer id from session token; fall back to DB lookup by email
-  const userId =
-    session?.user?.id ??
-    (session?.user?.email ? getUserByEmail(session.user.email)?.id : undefined) ??
-    ""
+  let userId = session?.user?.id ?? ""
+  if (!userId && session?.user?.email) {
+    const userRow = await getUserByEmail(session.user.email)
+    userId = userRow?.id ?? ""
+  }
 
-  const bills = userId ? getBillsForUser(userId) : []
+  const [bills, notes, interestAreas, activityFeed, topicAlerts] = await Promise.all([
+    userId ? getBillsForUser(userId) : Promise.resolve([]),
+    userId ? getNotesForUser(userId) : Promise.resolve([]),
+    userId ? getInterestAreasForUser(userId) : Promise.resolve([]),
+    userId ? getActivityFeed(userId) : Promise.resolve([]),
+    userId ? getTopicAlerts(userId) : Promise.resolve([]),
+  ])
 
   return (
     <div className="min-h-screen bg-background">
@@ -38,16 +49,11 @@ export default async function DashboardPage() {
               Your tracked bills
             </h1>
           </div>
-          <div className="flex gap-2">
-            <Button asChild className="bg-primary text-primary-foreground">
-              <Link href="/dashboard/upload">
-                <Upload className="mr-1.5 h-4 w-4" /> Upload bill
-              </Link>
-            </Button>
-            <Button variant="outline">
-              <NotebookPen className="mr-1.5 h-4 w-4" /> Upload notes
-            </Button>
-          </div>
+          <Button asChild className="bg-primary text-primary-foreground">
+            <Link href="/dashboard/upload">
+              <Upload className="mr-1.5 h-4 w-4" /> Import bill
+            </Link>
+          </Button>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_320px]">
@@ -90,23 +96,93 @@ export default async function DashboardPage() {
             )}
           </section>
 
-          <aside>
-            <SectionHeading
-              icon={<StickyNote className="h-4 w-4" />}
-              title="Notes"
-              count={mockNotes.length}
-            />
-            <ul className="mt-4 space-y-3">
-              {mockNotes.map((n) => (
-                <li key={n.id} className="rounded-xl border border-border bg-card p-4 shadow-soft">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-serif text-base font-semibold">{n.title}</h3>
-                    <span className="text-xs text-muted-foreground">{formatDate(n.date)}</span>
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{n.excerpt}</p>
-                </li>
-              ))}
-            </ul>
+          <aside className="space-y-8">
+            <div>
+              <SectionHeading
+                icon={<StickyNote className="h-4 w-4" />}
+                title="Notes"
+                count={notes.length}
+              />
+              <ul className="mt-4 space-y-3">
+                {notes.map((n) => (
+                  <li key={n.id} className="rounded-xl border border-border bg-card p-4 shadow-soft">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-serif text-base font-semibold">{n.title}</h3>
+                      <span className="text-xs text-muted-foreground">{formatDate(n.date)}</span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{n.excerpt}</p>
+                  </li>
+                ))}
+                {notes.length === 0 && (
+                  <li className="rounded-xl border border-dashed border-border bg-card/50 p-6 text-center text-sm text-muted-foreground">
+                    No notes yet. Add one from a bill&apos;s detail page.
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            <div>
+              <SectionHeading
+                icon={<Tag className="h-4 w-4" />}
+                title="Interest areas"
+                count={interestAreas.length}
+              />
+              <InterestAreaPanel initial={interestAreas} />
+            </div>
+
+            {topicAlerts.length > 0 && (
+              <div>
+                <SectionHeading
+                  icon={<Bell className="h-4 w-4" />}
+                  title="Topics with activity"
+                  count={topicAlerts.length}
+                />
+                <ul className="mt-4 space-y-3">
+                  {topicAlerts.map((alert, i) => (
+                    <li key={i}>
+                      <Link
+                        href={`/dashboard/bills/${alert.billId}`}
+                        className="block rounded-xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-border/80 hover:bg-secondary/40"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                            {alert.areaName}
+                          </span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{formatDate(alert.date)}</span>
+                        </div>
+                        <p className="mt-2 font-mono text-xs font-medium text-muted-foreground">{alert.billNumber}</p>
+                        {alert.sectionHeading && (
+                          <p className="mt-0.5 text-sm font-semibold leading-snug">{alert.sectionHeading}</p>
+                        )}
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{alert.excerpt}</p>
+                        <p className="mt-2 text-[10px] text-muted-foreground/70">{alert.versionLabel}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {activityFeed.length > 0 && (
+              <div>
+                <SectionHeading
+                  icon={<Activity className="h-4 w-4" />}
+                  title="Recent activity"
+                  count={activityFeed.length}
+                />
+                <ul className="mt-4 space-y-2">
+                  {activityFeed.map((item, i) => (
+                    <li key={i} className="flex gap-3 rounded-xl border border-border bg-card p-3 shadow-soft text-xs">
+                      <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-primary/60" />
+                      <div className="min-w-0">
+                        <p className="font-medium">{item.label}</p>
+                        <p className="text-muted-foreground">{item.billNumber} · {formatDate(item.date)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </aside>
         </div>
       </main>

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 
 export default auth((req) => {
   const { nextUrl, auth: session } = req
-  const isLoggedIn = !!session
+  const isLoggedIn = !!session?.user?.id
 
   const isProtected = nextUrl.pathname.startsWith("/dashboard")
   const isAuthPage  = nextUrl.pathname === "/login" || nextUrl.pathname === "/register"

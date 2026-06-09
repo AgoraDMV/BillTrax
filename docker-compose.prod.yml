@@ -1,0 +1,82 @@
+# Production Docker Compose — Pattern B (single VM, Docker Compose)
+#
+# Usage:
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Prerequisites:
+#   - .env.prod file at repo root with production values (see .env.example)
+#   - DATABASE_SSL=require if using managed MySQL (not needed for co-located MySQL)
+#   - AUTH_SECRET, AI_API_KEY, CONGRESS_API_KEY, SMTP_HOST set
+#
+# Catalog seeding:
+#   docker compose -f docker-compose.prod.yml run --rm web npm run catalog:import -- \
+#     --artifact /app/artifacts/catalog-....sql.gz --target staging
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-billtrax}
+      MYSQL_USER: ${MYSQL_USER:-billtrax}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  web:
+    build:
+      context: .
+      target: runtime          # Next.js standalone — production build
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=2048
+      NODE_BACKEND_URL: http://node-backend:3000
+    volumes:
+      - ./artifacts:/app/artifacts  # catalog export/import artifacts
+    depends_on:
+      mysql:
+        condition: service_healthy
+      node-backend:
+        condition: service_started
+
+  node-backend:
+    build:
+      context: ./node_backend
+    restart: unless-stopped
+    env_file:
+      - .env.prod
+
+  diff-worker:
+    build:
+      context: .
+      target: ci   # ci stage has tsx + scripts/ available; runtime stage doesn't
+    restart: unless-stopped
+    command: ["npx", "tsx", "scripts/diff-worker.ts"]
+    env_file:
+      - .env.prod
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=2048
+      DIFF_WORKER_CONCURRENCY: 2
+      MAX_PYTHON_CONCURRENCY: 2
+      DIFF_TIMEOUT_MS: 120000
+      NODE_BACKEND_URL: http://node-backend:3000
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

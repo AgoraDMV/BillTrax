@@ -1,38 +1,34 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/../auth"
 import { getUserByEmail } from "@/lib/users"
-import {
-  fetchBillVersions,
-  fetchBillMetadata,
-  downloadVersionText,
-} from "@/lib/congress-api"
-import {
-  getBillsForUser,
-  createBillWithVersion,
-  addVersionToBill,
-} from "@/lib/bills"
+import { fetchBillVersions, fetchBillMetadata, downloadVersionText } from "@/lib/congress-api"
+import { getBillsForUser, createBillWithVersion, addVersionToBill } from "@/lib/bills"
+import { ensureDb } from "@/lib/db"
 
 async function resolveUserId(): Promise<string | null> {
   const session = await auth()
-  if (!session?.user?.email) return null
+  if (!session?.user) return null
   if (session.user.id) return session.user.id
-  const row = getUserByEmail(session.user.email)
+  if (!session.user.email) return null
+  const row = await getUserByEmail(session.user.email)
   return row?.id ?? null
 }
 
 export async function GET() {
+  await ensureDb()
   const userId = await resolveUserId()
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const bills = getBillsForUser(userId)
+  const bills = await getBillsForUser(userId)
   return NextResponse.json({ bills })
 }
 
 export async function POST(request: Request) {
+  await ensureDb()
   const userId = await resolveUserId()
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
-  const body = await request.json() as {
+  const body = (await request.json()) as {
     congress: number
     billType: string
     billNumber: number
@@ -57,7 +53,6 @@ export async function POST(request: Request) {
       fetchBillMetadata(congress, billType, billNumber),
     ])
 
-    // Resolve and sort selected versions chronologically
     const sorted = versionIndexes
       .map((idx) => allVersions.find((v) => v.index === idx))
       .filter((v): v is NonNullable<typeof v> => v !== undefined)
@@ -67,15 +62,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No valid versions found" }, { status: 404 })
     }
 
-    // Download all texts in parallel
     const texts = await Promise.all(sorted.map((v) => downloadVersionText(v)))
 
     let billId: string
 
     if (body.existingBillId) {
-      // Adding versions to an existing bill
       for (let i = 0; i < sorted.length; i++) {
-        addVersionToBill({
+        await addVersionToBill({
           billId: body.existingBillId,
           label: sorted[i].type,
           versionCode: sorted[i].typeSlug,
@@ -86,11 +79,10 @@ export async function POST(request: Request) {
       }
       billId = body.existingBillId
     } else {
-      // Create new bill with first version, add the rest
       const [firstVersion, ...rest] = sorted
       const [firstText, ...restTexts] = texts
 
-      billId = createBillWithVersion({
+      billId = await createBillWithVersion({
         userId,
         number: metadata.displayNumber,
         title: metadata.title,
@@ -113,7 +105,7 @@ export async function POST(request: Request) {
       })
 
       for (let i = 0; i < rest.length; i++) {
-        addVersionToBill({
+        await addVersionToBill({
           billId,
           label: rest[i].type,
           versionCode: rest[i].typeSlug,

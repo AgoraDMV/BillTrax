@@ -1,13 +1,30 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { ArrowRight, FileSearch, GitCompare, Landmark, Sparkles } from "lucide-react"
+import { ArrowRight, FileSearch, GitCompare, Landmark, Sparkles, BarChart3 } from "lucide-react"
 import { auth } from "@/../auth"
 import { SiteHeader } from "@/components/site-header"
 import { Button } from "@/components/ui/button"
+import { PublicActivityCard } from "@/components/public-activity-card"
+import { ensureDb } from "@/lib/db"
+import { getEnactedAppropriationsCount, getMoneyBills } from "@/lib/bills"
+
+const CURRENT_CONGRESS = 119
 
 export default async function LandingPage() {
   const session = await auth()
   if (session?.user) redirect("/dashboard")
+
+  await ensureDb()
+  const [enacted, byKind] = await Promise.all([
+    getEnactedAppropriationsCount({ congress: CURRENT_CONGRESS }),
+    getMoneyBills({ congress: CURRENT_CONGRESS }),
+  ])
+  const activeVehicleCount =
+    byKind.continuing_resolution.length +
+    byKind.omnibus.length +
+    byKind.supplemental.length +
+    byKind.rescission.length
+
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
@@ -35,10 +52,41 @@ export default async function LandingPage() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <Link href="/login">I already have an account</Link>
+                  <Link href="/bills">Browse bills</Link>
+                </Button>
+                <Button asChild size="lg" variant="ghost">
+                  <Link href="/login">Sign in</Link>
                 </Button>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Live status + activity */}
+        <section className="mx-auto max-w-6xl px-6 pt-12">
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <Link
+              href="/money"
+              className="group block rounded-xl border border-border bg-card p-6 shadow-soft transition-all hover:-translate-y-0.5 hover:border-border/80 hover:shadow-elevated"
+            >
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-md bg-secondary text-primary">
+                <BarChart3 className="h-5 w-5" />
+              </div>
+              <h3 className="font-serif text-2xl font-semibold">FY2026 Federal Money</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Live status of every money-moving bill in Congress.</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-full border border-border bg-background px-3 py-1 font-mono">
+                  {enacted.enacted} of {enacted.total} regular bills enacted
+                </span>
+                <span className="rounded-full border border-border bg-background px-3 py-1 font-mono">
+                  {activeVehicleCount} active vehicle{activeVehicleCount === 1 ? "" : "s"}
+                </span>
+              </div>
+              <span className="mt-4 inline-flex items-center gap-1 text-sm text-gold group-hover:underline">
+                Open dashboard <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+            <PublicActivityCard limit={8} />
           </div>
         </section>
 

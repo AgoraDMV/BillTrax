@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Inter, Fraunces, JetBrains_Mono } from "next/font/google"
 import { Toaster } from "sonner"
 import { Providers } from "@/components/providers"
+import { ensureDb } from "@/lib/db"
 import "./globals.css"
 
 const inter = Inter({
@@ -25,7 +26,8 @@ export const metadata: Metadata = {
   description: "Bill Trax helps policy teams compare bill versions, tag topics with AI, and follow amendments — all in one place.",
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await ensureDb()
   return (
     <html lang="en">
       <body className={`${inter.variable} ${fraunces.variable} ${jetbrainsMono.variable} font-sans`}>

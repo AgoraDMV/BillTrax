@@ -24,6 +24,8 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
+          <NavLink href="/money" label="Federal Money" pathname={pathname} />
+          <NavLink href="/bills" label="All bills" pathname={pathname} />
           {session && (
             <>
               <NavLink href="/dashboard" label="Dashboard" pathname={pathname} />
