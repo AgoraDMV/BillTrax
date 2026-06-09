@@ -140,7 +140,6 @@ export function extractSignals(text: string): ExtractedSignals {
   // Tier B: tight span between bill marker and Section 1 / enacted clause
   if (!normalizedTitle) {
     // Accept both "A BILL" and "AN ACT" — enrolled bills use AN ACT
-    const BILL_MARKER_RE = /\b(?:A\s+BILL|AN\s+ACT)\b/i
     // Find ALL occurrences; take the LAST one in the first 10KB (which is the
     // substantive marker, not a quoted reference that appears later)
     const searchWindow = text.slice(0, 10000)

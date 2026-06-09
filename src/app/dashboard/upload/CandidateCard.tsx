@@ -86,7 +86,7 @@ export function CandidateCard({
   selected,
   onSelect,
 }: CandidateCardProps) {
-  const { billType, number, congress, title, confidence, signals } = candidate
+  const { billType, number, congress, title, signals } = candidate
 
   const displayBillNum = `${formatBillType(billType)} ${number}`
   const displayCongress = `${formatOrdinal(congress)} Congress`

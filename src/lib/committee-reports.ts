@@ -135,7 +135,7 @@ export async function getAgencyLabels(billId: string): Promise<string[]> {
 // searching across all bills (not just the current one) with a normalized label match.
 export async function getAgencyRecurrence(
   agencyLabel: string,
-  currentBillId: string
+  _currentBillId: string
 ): Promise<{ count: number; congresses: { congress: number; billNumber: string; reportLabel: string; excerpt: string }[] }> {
   const normalizedLabel = agencyLabel.toUpperCase().trim()
 

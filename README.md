@@ -208,7 +208,7 @@ For a Linux server running Node directly (e.g. `web2@prod`):
 
 | Tool | Version |
 |---|---|
-| Node.js | 20 LTS |
+| Node.js | 24 LTS |
 | MySQL | 8.4 (or 8.x) |
 | Python 3 | stdlib only — no pip packages needed for diffs |
 | Git | For cloning the repo |
@@ -256,6 +256,9 @@ docker compose logs -f web
 
 # TypeScript type-check
 docker compose exec web npm run typecheck
+
+# Lint (ESLint flat config)
+docker compose exec web npm run lint
 
 # Unit tests (Vitest)
 docker compose exec web npm test
@@ -354,7 +357,7 @@ BillTrax/
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 15 App Router, TypeScript |
+| Framework | Next.js 16 App Router, TypeScript (build pinned to webpack) |
 | Styling | Tailwind CSS + shadcn/ui (Radix UI) |
 | Auth | Auth.js v5 — Credentials provider, JWT sessions |
 | Database | MySQL 8.4 via `mysql2/promise` |

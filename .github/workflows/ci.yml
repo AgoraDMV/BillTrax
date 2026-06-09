@@ -1,0 +1,65 @@
+name: ci
+
+# Mandatory build/quality gate for the develop and main branches.
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+env:
+  # CI-only values; real secrets live in the deploy environment.
+  DATABASE_URL: mysql://billtrax:billtrax@127.0.0.1:3306/billtrax
+  AUTH_SECRET: ci-test-secret-not-used-in-production
+  CONGRESS_API_KEY: DEMO_KEY
+  AI_PROVIDER: anthropic
+  AI_MODEL: claude-sonnet-4-6
+  AI_API_KEY: ci-dummy-key
+
+jobs:
+  static:
+    name: typecheck + lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run lint
+
+  build-test:
+    name: build + test
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: rootpassword
+          MYSQL_DATABASE: billtrax
+          MYSQL_USER: billtrax
+          MYSQL_PASSWORD: billtrax
+        ports:
+          - "3306:3306"
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -prootpassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm install
+      # Static prerender and several tests need a migrated schema.
+      - name: Run migrations
+        run: npm run db:migrate
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build

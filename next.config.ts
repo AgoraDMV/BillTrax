@@ -3,6 +3,10 @@ import type { NextConfig } from "next"
 const nextConfig: NextConfig = {
   output: "standalone",
 
+  // NOTE: Next 16 removed ESLint-during-build (and the `next lint` command).
+  // Linting now runs as a dedicated CI job (eslint flat config + `eslint .`),
+  // see .github/workflows/ci.yml — there is no eslint key in next.config.
+
   // knex's migration loader uses dynamic require() to load .ts migration files
   // at runtime via ts-node. Webpack can't statically analyze these requires and
   // creates empty contexts that break at runtime. Marking knex as external tells

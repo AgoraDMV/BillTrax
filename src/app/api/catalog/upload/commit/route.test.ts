@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest"
 import { pool, ensureDb, execute } from "@/lib/db"
-import { ingestCatalogBill, getCatalogBillById, addVersionToCatalogBill } from "@/lib/bills"
+import { ingestCatalogBill, getCatalogBillById } from "@/lib/bills"
 import { NextRequest } from "next/server"
 import { POST } from "./route"
 import { cacheUpload, clearAll } from "@/lib/upload-cache"

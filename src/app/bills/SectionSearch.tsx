@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
-import { Loader2, Search, BookOpen, Sparkles, X } from "lucide-react"
+import { Loader2, Search, BookOpen, Sparkles } from "lucide-react"
 import { useDebounced } from "@/lib/hooks/useDebounced"
 
 interface SearchResult {

@@ -11,7 +11,7 @@
  */
 
 import { randomUUID } from "crypto"
-import { query, queryOne, ensureDb, execute } from "@/lib/db"
+import { queryOne, ensureDb, execute } from "@/lib/db"
 import { getBestDiffPair } from "@/lib/bills"
 import { fetchAndPersistGovinfoPdf, getLatestFullTextXmlVersion } from "@/lib/govinfo-pdf-fetch"
 

@@ -1,7 +1,7 @@
 # ── base ─────────────────────────────────────────────────────────────────────
 # mysql2 is pure JS — no native build tools needed
 # python3 is stdlib-only for DeltaTrack diff engine (no pip needed)
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 WORKDIR /app
 RUN apk add --no-cache python3 curl
 
@@ -28,7 +28,7 @@ RUN npm run build
 # DeltaTrack diff_service.py + vendored Python engine for inline diff requests.
 # Background diffs are primarily handled by diff-worker (ci stage), but the web
 # container may still spawn Python for uncached compare requests.
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 RUN apk add --no-cache python3
 ENV NODE_ENV=production

@@ -13,7 +13,7 @@
  *  - The XML version must have a version_code that maps to a govinfo slug.
  */
 
-import { query, queryOne, execute } from "./db"
+import { queryOne, execute } from "./db"
 import { normalizePdfText } from "./pdf-normalize"
 import { getOrExtractSections } from "./section-parser"
 import { classifyVersionKind } from "./version-kind"

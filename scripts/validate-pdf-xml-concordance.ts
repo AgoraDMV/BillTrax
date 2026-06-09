@@ -96,7 +96,6 @@ function wordLcsRatio(a: string, b: string): number {
   if (aw.length === 0 && bw.length === 0) return 1
   if (aw.length === 0 || bw.length === 0) return 0
 
-  const maxLen = Math.max(aw.length, bw.length)
   // Use DP LCS. For very long sections cap both sides to 2000 words for O(N^2).
   const A = aw.slice(0, 2000)
   const B = bw.slice(0, 2000)

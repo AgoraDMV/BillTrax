@@ -9,13 +9,6 @@ import { describe, it, expect } from "vitest"
 import { XMLParser } from "fast-xml-parser"
 import { extractPublicLawNumber, extractSignedDate } from "../../scripts/sync-govinfo"
 
-// ---------------------------------------------------------------------------
-// Helpers (mirror of sync-govinfo.ts internal helpers)
-// ---------------------------------------------------------------------------
-function safeArr<T>(x: T[] | T | null | undefined): T[] {
-  if (!x) return []
-  return Array.isArray(x) ? x : [x]
-}
 
 function parseBillstatusXml(xmlText: string): unknown {
   const parser = new XMLParser({

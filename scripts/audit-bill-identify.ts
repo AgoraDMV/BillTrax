@@ -100,7 +100,7 @@ async function main() {
   console.log(`\nLoaded ${rows.length} bill+version rows from catalog.\n`)
 
   const csvRows: CsvRow[] = []
-  let failures: string[] = []
+  const failures: string[] = []
 
   for (const row of rows) {
     const sig = extractSignals(row.version_text)
@@ -185,7 +185,6 @@ async function main() {
       return { src, count, avgJaccard }
     })
 
-    const sponsorRows = subset.filter((r) => r.db_sponsor.length > 0)
     const sponsorMatched = subset.filter((r) => r.sponsor_match).length
 
     return { type, n, billNumOk, titleExtracted, sourceStats, sponsorMatched, sponsorTotal: n }

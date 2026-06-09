@@ -74,7 +74,7 @@ export default async function CatalogPage({
 
         {/* Phase O.5 — enacted filter toggle */}
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          <a
+          <Link
             href="/bills"
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               !enactedOnly
@@ -83,8 +83,8 @@ export default async function CatalogPage({
             }`}
           >
             All bills
-          </a>
-          <a
+          </Link>
+          <Link
             href="/bills?enacted=true"
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               enactedOnly
@@ -93,7 +93,7 @@ export default async function CatalogPage({
             }`}
           >
             Enacted only
-          </a>
+          </Link>
         </div>
 
         <div className="mb-8">

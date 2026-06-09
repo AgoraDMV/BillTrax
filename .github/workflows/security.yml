@@ -1,0 +1,70 @@
+name: security
+
+# Dependency-vulnerability gate. Mandatory check for the develop and main
+# branches: runs on every PR targeting them (so it blocks the merge) and on
+# direct pushes to them, plus a weekly cron to catch newly-disclosed CVEs in
+# dependencies that haven't changed.
+#
+# To make it truly mandatory, add "npm audit (production deps)" as a required
+# status check in the branch protection rules for both main and develop.
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  npm-audit:
+    name: npm audit (production deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      # Gate on the PRODUCTION dependency tree only (--omit=dev). Threshold is
+      # `high`: the residual moderates are framework-bundled with no stable fix
+      # yet — `postcss` inside `next` (fixed in next 16.3) and the `next-auth`
+      # v5-beta advisory chain. They're tracked by the `outdated` job; tighten to
+      # `--audit-level=moderate` once those upstreams ship fixes.
+      # npm audit reads package-lock.json directly — no install needed.
+      - name: Audit app dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit node_backend dependencies
+        working-directory: node_backend
+        run: npm audit --omit=dev --audit-level=moderate
+
+  outdated:
+    name: outdated deps (informational)
+    runs-on: ubuntu-latest
+    # Informational ONLY — never blocks a merge. Lists dependencies that are
+    # behind their latest release (even with no CVE) in the PR's job summary, so
+    # reviewers get a nudge to modernize. `|| true` keeps it green regardless.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Report packages behind latest
+        run: |
+          {
+            echo "### 📦 App dependencies behind latest"
+            echo ""
+            echo '```'
+            npx --yes npm-check-updates || true
+            echo '```'
+            echo "### 📦 node_backend dependencies behind latest"
+            echo ""
+            echo '```'
+            ( cd node_backend && npx --yes npm-check-updates ) || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

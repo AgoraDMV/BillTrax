@@ -7,7 +7,7 @@
  *  - Failure paths return correct reason
  *  - Privacy: govinfo-pdf rows have uploaded_by_user_id IS NULL (public)
  */
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest"
+import { describe, it, expect, beforeAll, afterAll } from "vitest"
 import { pool, ensureDb, execute, queryOne } from "./db"
 import { ingestCatalogBill } from "./bills"
 import {

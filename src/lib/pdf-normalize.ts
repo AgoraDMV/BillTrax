@@ -79,7 +79,7 @@ export function detectLineNumbered(lines: string[]): boolean {
 
 export function normalizePdfText(raw: string): NormalizeResult {
   // Step 1: Encoding normalization
-  let text = raw
+  const text = raw
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .replace(/[‘’]/g, "'")

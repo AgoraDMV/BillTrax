@@ -1,6 +1,5 @@
 "use client"
 
-import { parsePartialJson } from "ai"
 import { useState, useMemo, useRef, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
@@ -22,7 +21,7 @@ import { diffWords } from "@/lib/diff"
 import { formatDate } from "@/lib/utils"
 import { SectionDiffEmbed } from "./SectionDiffEmbed"
 import type { Bill, BillVersion, TopicTag, PressRelease, SectionClassification } from "@/types"
-import { STAGES, stageIndex } from "@/lib/stages"
+import { stageIndex } from "@/lib/stages"
 import { VERSION_KIND_WARNINGS } from "@/lib/version-kind"
 import { pairTypeFor } from "@/lib/pair-type"
 
@@ -49,7 +48,7 @@ export function BillDetailClient({
   sponsorParty = null,
   sponsorState = null,
   currentUserId = null,
-  defaultPairType = "xml-xml",
+  defaultPairType: _defaultPairType = "xml-xml",
 }: {
   bill: Bill
   isSubscribed?: boolean
@@ -131,8 +130,6 @@ export function BillDetailClient({
   // AI diff summary
   const [aiSummary, setAiSummary] = useState<DiffSummary | null>(null)
   const [aiSummaryLoading, setAiSummaryLoading] = useState(false)
-  // true while the stream is open and tokens are arriving (after the initial request completes)
-  const [aiSummaryStreaming, setAiSummaryStreaming] = useState(false)
   const [aiSummaryError, setAiSummaryError] = useState<string | null>(null)
   const [aiSummaryOpen, setAiSummaryOpen] = useState(false)
 
@@ -1368,7 +1365,7 @@ function LifecycleView({ bill, versions }: { bill: Bill; versions: BillVersion[]
                       Version: <span className="font-medium">{v.label}</span>
                       {v.date && <span> · {new Date(v.date).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}</span>}
                       {v.congressUrl && done && (
-                        <a href={v.congressUrl} target="_blank" rel="noopener" className="ml-2 text-primary underline-offset-2 hover:underline">
+                        <a href={v.congressUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-primary underline-offset-2 hover:underline">
                           Congress.gov ↗
                         </a>
                       )}
@@ -1545,8 +1542,8 @@ function CompareView({
           return (
             <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
               <span className="font-semibold">⚠ Misleading comparison.</span>{" "}
-              "{proceduralSide.label}" is an edit-instructions document, not full bill text.
-              The diff measures a full bill against a procedural amendment document — most "removed" sections
+              &quot;{proceduralSide.label}&quot; is an edit-instructions document, not full bill text.
+              The diff measures a full bill against a procedural amendment document — most &quot;removed&quot; sections
               were not deleted; they simply are not present in the amendment file.
               Select two full-text versions to see how the bill actually changed.
             </div>

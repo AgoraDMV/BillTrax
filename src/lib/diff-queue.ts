@@ -11,7 +11,7 @@
  *   queued. Called at worker startup; safe to call any time.
  */
 
-import { query, queryOne, execute } from "./db"
+import { queryOne, execute } from "./db"
 
 export type DiffJobStatus = "queued" | "running" | "done" | "error"
 export type DiffJobSource = "upload" | "compare" | "poll" | "backfill"

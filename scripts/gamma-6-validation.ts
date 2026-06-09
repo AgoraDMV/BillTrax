@@ -33,7 +33,7 @@
  */
 
 import { writeFileSync, mkdirSync } from "fs"
-import { ensureDb, query, queryOne, execute } from "@/lib/db"
+import { ensureDb, queryOne } from "@/lib/db"
 import { fetchAndPersistGovinfoPdf, buildGovinfoPdfUrl } from "@/lib/govinfo-pdf-fetch"
 import { identifyBill } from "@/lib/bill-identify"
 import { normalizePdfText } from "@/lib/pdf-normalize"

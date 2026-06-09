@@ -54,7 +54,6 @@ test.describe("Import + subscribe flow (logged in)", () => {
   })
 
   test("upload page posts to /api/catalog/import and bill appears on dashboard", async ({
-    page,
     request,
   }) => {
     // Verify the import endpoint exists and validates input

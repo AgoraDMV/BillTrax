@@ -16,7 +16,6 @@
 import { createReadStream, readFileSync, existsSync } from "fs"
 import { createGunzip } from "zlib"
 import { createHash } from "crypto"
-import { dirname, join } from "path"
 import mysql from "mysql2/promise"
 import { CATALOG_TABLES, USER_TABLES } from "./catalog-tables"
 
