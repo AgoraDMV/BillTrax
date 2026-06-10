@@ -48,6 +48,7 @@
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dotenv": "^16.4.7",
     "lucide-react": "^1.17.0",
     "mysql2": "^3.22.5",
     "@xmldom/xmldom": "^0.9.10",
