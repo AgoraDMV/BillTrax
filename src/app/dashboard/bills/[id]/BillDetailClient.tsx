@@ -20,6 +20,7 @@ import { BillProgress } from "@/components/bill-progress"
 import { diffWords } from "@/lib/diff"
 import { formatDate } from "@/lib/utils"
 import { SectionDiffEmbed } from "./SectionDiffEmbed"
+import { DIFF_OP_STYLE } from "@/lib/diff-op-styles"
 import type { Bill, BillVersion, TopicTag, PressRelease, SectionClassification } from "@/types"
 import { stageIndex } from "@/lib/stages"
 import { VERSION_KIND_WARNINGS } from "@/lib/version-kind"
@@ -1768,22 +1769,6 @@ function FinancialSummaryView({
   )
 }
 
-const OP_COLORS: Record<DiffOp, string> = {
-  added: "border-l-4 border-l-green-500 bg-green-50 dark:bg-green-950/20",
-  removed: "border-l-4 border-l-red-500 bg-red-50 dark:bg-red-950/20",
-  modified: "border-l-4 border-l-amber-400 bg-amber-50 dark:bg-amber-950/20",
-  unchanged: "border-border bg-card",
-  moved: "border-l-4 border-l-blue-400 bg-blue-50 dark:bg-blue-950/20",
-}
-
-const OP_LABEL: Record<DiffOp, string> = {
-  added: "Added",
-  removed: "Removed",
-  modified: "Modified",
-  unchanged: "Unchanged",
-  moved: "Moved",
-}
-
 function SectionDiffView({
   loading, loadingMore, error, summary, items, hasMore, sameVersion, onLoad, onLoadMore, billId,
 }: {
@@ -1891,15 +1876,15 @@ function SectionDiffView({
 
     return (
       <div className="pb-3">
-        <div className={`rounded-xl border shadow-soft ${OP_COLORS[item.op]}`}>
+        <div className={`rounded-xl border shadow-soft ${DIFF_OP_STYLE[item.op].card}`}>
           <button
             className="w-full text-left p-4"
             onClick={() => toggle(key, item.fromSectionId ?? null, item.toSectionId ?? null)}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <span className="mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-                  {OP_LABEL[item.op]}
+                <span className={`mb-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${DIFF_OP_STYLE[item.op].text}`}>
+                  {DIFF_OP_STYLE[item.op].label}
                   {item.similarity !== null && (
                     <span className="ml-1 font-normal">({Math.round(item.similarity * 100)}% similar)</span>
                   )}
@@ -1964,8 +1949,8 @@ function SectionDiffView({
         <div className="flex flex-wrap gap-2 text-xs">
           {(["added", "removed", "modified", "moved", "unchanged"] as DiffOp[]).map((op) =>
             summary[op] > 0 ? (
-              <span key={op} className={`rounded-md px-2 py-1 font-medium ${OP_COLORS[op].replace(/border-l-4 border-l-\S+/, "").trim()}`}>
-                {summary[op]} {OP_LABEL[op].toLowerCase()}
+              <span key={op} className={`rounded-md px-2 py-1 font-medium ${DIFF_OP_STYLE[op].chip}`}>
+                {summary[op]} {DIFF_OP_STYLE[op].label.toLowerCase()}
               </span>
             ) : null
           )}

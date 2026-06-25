@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { ChevronDown, ChevronUp, Info, Loader2, Search, X } from "lucide-react"
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso"
 import type { SectionDiff, SectionDiffItem } from "@/lib/section-diff"
+import { DIFF_OP_STYLE } from "@/lib/diff-op-styles"
 import type { VersionKind } from "@/lib/version-kind"
 
 const POLL_INTERVAL_MS = 1500
@@ -297,17 +298,17 @@ export function SectionDiffEmbed({ billId, fromId, toId, fromKind, toKind, fromL
       <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
         {summary && (
           <>
-            <span className="rounded-md bg-diff-add px-2 py-1 font-medium text-diff-add-foreground">
+            <span className={`rounded-md px-2 py-1 font-medium ${DIFF_OP_STYLE.added.chip}`}>
               +{summary.added} added
             </span>
-            <span className="rounded-md bg-diff-remove px-2 py-1 font-medium text-diff-remove-foreground">
+            <span className={`rounded-md px-2 py-1 font-medium ${DIFF_OP_STYLE.removed.chip}`}>
               −{summary.removed} removed
             </span>
-            <span className="rounded-md bg-diff-modify px-2 py-1 font-medium text-diff-modify-foreground">
+            <span className={`rounded-md px-2 py-1 font-medium ${DIFF_OP_STYLE.modified.chip}`}>
               ~{summary.modified} modified
             </span>
             {summary.moved > 0 && (
-              <span className="rounded-md bg-diff-modify/50 px-2 py-1 font-medium">
+              <span className={`rounded-md px-2 py-1 font-medium ${DIFF_OP_STYLE.moved.chip}`}>
                 ↔{summary.moved} moved
               </span>
             )}
@@ -438,7 +439,7 @@ function SectionRun({
     >
       {opLabel && (
         <div className="mb-1 inline-flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
-          <span className={`rounded px-1.5 py-0.5 ${OP_BADGE[item.op] ?? ""}`}>{opLabel}</span>
+          <span className={`rounded px-1.5 py-0.5 ${DIFF_OP_STYLE[item.op].chip}`}>{opLabel}</span>
         </div>
       )}
       <div className={`whitespace-pre-wrap break-words ${isUnchanged ? "opacity-60" : ""}`}>
@@ -542,9 +543,3 @@ function sectionPlainText(item: SectionDiffItem): string {
   return heading + " " + (item.toSection?.body ?? item.fromSection?.body ?? "")
 }
 
-const OP_BADGE: Record<string, string> = {
-  added: "bg-diff-add text-diff-add-foreground",
-  removed: "bg-diff-remove text-diff-remove-foreground",
-  modified: "bg-diff-modify text-diff-modify-foreground",
-  moved: "bg-diff-modify/60",
-}

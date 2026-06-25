@@ -28,6 +28,17 @@
     --diff-add-foreground: #1a6647;
     --diff-remove: #f5ddd8;
     --diff-remove-foreground: #8a2828;
+    --diff-modified: #f1e6d2;
+    --diff-modified-foreground: #8a6320;
+    --diff-moved: #eef0f8;
+    --diff-moved-foreground: #2c2c5c;
+    /* Faint card-fill surfaces (BillTrax-local): brand hue mixed toward the card
+       surface so long body text keeps contrast. Rendering choice, not part of the
+       core diff token pairs synced to DeltaTrack. */
+    --diff-add-surface: color-mix(in srgb, var(--diff-add) 32%, var(--card));
+    --diff-remove-surface: color-mix(in srgb, var(--diff-remove) 32%, var(--card));
+    --diff-modified-surface: color-mix(in srgb, var(--diff-modified) 32%, var(--card));
+    --diff-moved-surface: color-mix(in srgb, var(--diff-moved) 38%, var(--card));
     --border: #e3ddd7;
     --input: #e3ddd7;
     --ring: #2c2c5c;
