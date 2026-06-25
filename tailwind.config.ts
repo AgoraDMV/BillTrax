@@ -64,6 +64,18 @@ const config: Config = {
           DEFAULT:    "var(--diff-remove)",
           foreground: "var(--diff-remove-foreground)",
         },
+        "diff-modified": {
+          DEFAULT:    "var(--diff-modified)",
+          foreground: "var(--diff-modified-foreground)",
+        },
+        "diff-moved": {
+          DEFAULT:    "var(--diff-moved)",
+          foreground: "var(--diff-moved-foreground)",
+        },
+        "diff-add-surface":      "var(--diff-add-surface)",
+        "diff-remove-surface":   "var(--diff-remove-surface)",
+        "diff-modified-surface": "var(--diff-modified-surface)",
+        "diff-moved-surface":    "var(--diff-moved-surface)",
         "chart-5":   "var(--chart-5)",
       },
       borderRadius: {
